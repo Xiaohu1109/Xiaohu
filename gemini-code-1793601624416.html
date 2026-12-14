@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PERSONAL PORTAL — 個人品牌入口</title>
+  <meta name="description" content="一個簡潔、專業且容易客製化的個人品牌入口網站學生範本。">
+  <style>
+    :root {
+      --bg-main: #050505;
+      --bg-secondary: rgba(10, 15, 30, 0.6);
+      --bg-card: rgba(10, 15, 30, 0.75);
+      --bg-card-trans: rgba(10, 15, 30, 0.65);
+      --text-primary: #FFFFFF;
+      --text-secondary: #E2E8F0;
+      --text-muted: #94A3B8;
+      --border-subtle: rgba(255, 255, 255, 0.15);
+      --border-strong: rgba(56, 189, 248, 0.4);
+      --radius-lg: 16px;
+      --radius-md: 10px;
+    }
+
+    /* ☀️ 清新粉嫩白主題變數 */
+    body.light-theme {
+      --bg-main: #FDF2F8;
+      --bg-secondary: rgba(255, 241, 242, 0.7);
+      --bg-card: rgba(255, 255, 255, 0.85);
+      --bg-card-trans: rgba(255, 255, 255, 0.75);
+      --text-primary: #1E293B;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border-subtle: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(244, 114, 182, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      cursor: none !important;
+    }
+
+    /* 動態背景圖片層 */
+    #bgImageLayer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-image: url('water-anime-style.jpg');
+      background-size: cover;
+      background-position: center;
+      z-index: -3;
+      filter: brightness(0.85);
+      transition: background-image 0.5s ease, filter 0.3s ease;
+    }
+
+    body.light-theme #bgImageLayer {
+      background-image: url('pink-pastel-background.jpg');
+      filter: brightness(1.05) saturate(1.1);
+    }
+
+    /* 背景星空粒子 Canvas */
+    #dreamyCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* 🎨 小畫家專用繪圖 Canvas */
+    #paintCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    body.painting-mode #paintCanvas {
+      pointer-events: auto;
+    }
+
+    /* 🖊️ 雷射筆（激光筆）游標本體 */
+    .laser-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 12px;
+      height: 12px;
+      background: #38bdf8;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 12px #38bdf8, 0 0 24px #38bdf8, 0 0 36px rgba(56, 189, 248, 0.6);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    body.light-theme .laser-cursor {
+      background: #f472b6;
+      box-shadow: 0 0 12px #f472b6, 0 0 24px #f472b6, 0 0 36px rgba(244, 114, 182, 0.6);
+    }
+
+    body.cursor-hover .laser-cursor {
+      transform: translate(-50%, -50%) scale(1.6);
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      min-height: 100vh;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.3s ease, color 0.3s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 頂部導覽列 */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 40px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      transition: background 0.3s ease;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-primary);
+      position: relative;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .brand-logo.shake {
+      transform: rotate(360deg) scale(1.2);
+    }
+
+    .brand-logo:hover {
+      transform: scale(1.1);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .theme-toggle-btn, .painter-toggle-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theme-toggle-btn:hover, .painter-toggle-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-secondary);
+    }
+
+    .meta-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 768px) {
+      .meta-label { display: none; }
+      header { padding: 16px 20px; }
+    }
+
+    /* 🦊 狐狸 Logo 彈出對話框 */
+    .fox-speech-bubble {
+      position: absolute;
+      top: 50px;
+      left: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      white-space: nowrap;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 20;
+      backdrop-filter: blur(8px);
+    }
+
+    .fox-speech-bubble.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    /* 🎨 簡易小畫家浮動面板 */
+    .painter-panel {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 90;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+      width: 260px;
+    }
+
+    .painter-panel.active {
+      display: flex;
+    }
+
+    .painter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 8px;
+    }
+
+    .painter-close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .painter-close-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .painter-tools {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .tool-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tool-row input[type="color"] {
+      border: none;
+      width: 32px;
+      height: 24px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .tool-row input[type="range"] {
+      flex: 1;
+      margin-left: 10px;
+      accent-color: #38bdf8;
+    }
+
+    .painter-action-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .painter-btn {
+      flex: 1;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .painter-btn.active {
+      background: var(--border-strong);
+      border-color: var(--text-primary);
+    }
+
+    .painter-btn:hover {
+      background: var(--border-subtle);
+    }
+
+    /* 主要內容區 */
+    main {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 40px 24px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 40px;
+      position: relative;
+      z-index: 2;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 24px 16px;
+      }
+    }
+
+    /* 左側個人面板 */
+    .profile-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      height: fit-content;
+      transition: background 0.3s ease, border-color 0.3s ease;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+    }
+
+    .profile-avatar-name {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .profile-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--border-strong);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .profile-header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .profile-name-en {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      word-break: break-all;
+    }
+
+    .profile-name-zh {
+      font-size: 16px;
+      color: var(--text-secondary);
+    }
+
+    .profile-location {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .profile-bio {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 16px 0;
+    }
+
+    .profile-email {
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      word-break: break-all;
+    }
+
+    .profile-email:hover {
+      color: var(--text-primary);
+      text-decoration: underline;
+    }
+
+    .quote-box {
+      font-style: italic;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: var(--bg-secondary);
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border-left: 2px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quote-author {
+      font-style: normal;
+      font-size: 12px;
+      text-align: right;
+      color: var(--text-muted);
+    }
+
+    /* 右側面板與頁籤 */
+    .content-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .tabs-nav {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 12px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 500;
+      padding: 8px 16px;
+      cursor: pointer;
+      border-radius: var(--radius-md);
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: rgba(128, 128, 128, 0.15);
+    }
+
+    .tab-btn.active {
+      color: var(--text-primary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    /* 社群連結卡片網格 */
+    .social-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .social-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      text-decoration: none;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.3s ease;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    .social-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .social-card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .social-icon {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    .social-card-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .social-card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* 留言板區塊 */
+    .guestbook-form {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: background 0.3s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .form-input, .form-textarea {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--border-strong);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 90px;
+    }
+
+    /* 評分星星選擇器 */
+    .rating-picker {
+      display: flex;
+      gap: 6px;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .rating-star {
+      color: var(--text-muted);
+      transition: color 0.2s ease;
+    }
+
+    .rating-star.active {
+      color: #38bdf8;
+    }
+
+    .form-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .char-count {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .submit-btn {
+      background: var(--text-primary);
+      color: var(--bg-main);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    .submit-btn:hover {
+      opacity: 0.9;
+    }
+
+    .guestbook-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .guestbook-item {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      transition: background 0.3s ease;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    .guestbook-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .guestbook-author-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .guestbook-author {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .guestbook-stars {
+      font-size: 12px;
+      color: #38bdf8;
+    }
+
+    .guestbook-date {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .guestbook-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      word-break: break-word;
+    }
+
+    .guestbook-footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    /* 愛心點讚按鈕 */
+    .like-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .like-btn:hover {
+      border-color: var(--border-strong);
+      color: #ef4444;
+    }
+
+    .like-btn.liked {
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .delete-btn:hover {
+      color: #ff5c5c;
+      background: rgba(255, 92, 92, 0.1);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px;
+      color: var(--text-muted);
+      font-size: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    /* 關於我區塊 */
+    .about-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: background 0.3s ease;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    .about-heading {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .about-body {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    .metadata-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .metadata-item {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background 0.3s ease;
+    }
+
+    .metadata-key {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .metadata-val {
+      font-size: 14px;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    /* LINE 彈跳視窗 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .qr-container {
+      background: #FFFFFF;
+      padding: 12px;
+      border-radius: 12px;
+      width: 160px;
+      height: 160px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .qr-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .line-id-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      background: var(--bg-secondary);
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      width: 100%;
+      text-align: center;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      text-align: center;
+    }
+
+    .btn-secondary {
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: var(--bg-main);
+      border-color: var(--text-primary);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+
+    .copy-toast {
+      font-size: 12px;
+      color: #4ade80;
+      height: 16px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .copy-toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 動態背景圖片層 -->
+  <div id="bgImageLayer"></div>
+
+  <!-- 背景星空粒子 Canvas -->
+  <canvas id="dreamyCanvas"></canvas>
+
+  <!-- 🎨 小畫家專用繪圖 Canvas -->
+  <canvas id="paintCanvas"></canvas>
+
+  <!-- 🖊️ 雷射筆游標本體 -->
+  <div class="laser-cursor" id="laserCursor"></div>
+
+  <!-- 頂部導覽列 -->
+  <header>
+    <div class="brand-group" onclick="triggerFoxSpeech(event)">
+      <img id="headerLogo" src="https://cdn.phototourl.com/member/2026-11-02-1abc9e28-2e74-4d2b-9d9e-3da55635fdc3.png" alt="Logo" class="brand-logo" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2236%22 height=%2236%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.5%22><circle cx=%2212%22 cy=%2212%22 r=%2210%22/><path d=%22M12 8v8M8 12h8%22/></svg>'">
+      <span id="brandName" class="brand-title">個人數位名片</span>
+      <!-- 狐狸對話框 -->
+      <div id="foxBubble" class="fox-speech-bubble">嗨！我是狐狸🦊 很高興你來參觀我的網站！</div>
+    </div>
+    
+    <div class="header-right">
+      <button id="painterToggleBtn" class="painter-toggle-btn" onclick="togglePainterMode()">🎨 開啟繪圖模式</button>
+      <button class="painter-toggle-btn" onclick="togglePainterPanel()" style="background:var(--bg-secondary);">⚙️ 畫筆設定</button>
+      <button class="theme-toggle-btn" onclick="toggleTheme()">✨ 切換風格</button>
+      <div class="meta-label">PERSONAL PORTAL / 2026</div>
+    </div>
+  </header>
+
+  <!-- 🎨 簡易小畫家設定面板 -->
+  <div id="painterPanel" class="painter-panel">
+    <div class="painter-header">
+      <span>🎨 畫筆設定</span>
+      <button class="painter-close-btn" onclick="togglePainterPanel()">✕</button>
+    </div>
+    <div class="painter-tools">
+      <div class="tool-row">
+        <span>畫筆顏色</span>
+        <input type="color" id="brushColor" value="#38bdf8">
+      </div>
+      <div class="tool-row">
+        <span>粗細 (<span id="sizeVal">4</span>px)</span>
+        <input type="range" id="brushSize" min="1" max="20" value="4" oninput="document.getElementById('sizeVal').textContent=this.value">
+      </div>
+      <div class="painter-action-btns">
+        <button id="drawModeBtn" class="painter-btn active" onclick="setPainterTool('draw')">✏️ 畫筆</button>
+        <button id="eraseModeBtn" class="painter-btn" onclick="setPainterTool('erase')">🧹 橡皮擦</button>
+      </div>
+      <button class="painter-btn" style="width: 100%; margin-top: 4px;" onclick="clearDrawings()">🗑️ 清除畫面</button>
+    </div>
+  </div>
+
+  <!-- 主要內容 -->
+  <main>
+    <!-- 左側個人面板 -->
+    <aside class="profile-panel">
+      <div class="profile-avatar-name">
+        <img id="profileAvatar" src="https://cdn.phototourl.com/member/2026-11-02-1abc9e28-2e74-4d2b-9d9e-3da55635fdc3.png" alt="Avatar" class="profile-avatar">
+        <div class="profile-header">
+          <h1 id="profileNameEn" class="profile-name-en">HSU-YUQIAO</h1>
+          <div id="profileNameZh" class="profile-name-zh">徐郁喬</div>
+        </div>
+      </div>
+      <div id="profileLocation" class="profile-location">台灣，台中</div>
+
+      <div id="profileBio" class="profile-bio">
+        大家好我是徐郁喬，暱稱是狐狸🦊，請大家多多指教。
+      </div>
+
+      <a id="profileEmail" href="mailto:hannah951109@gmail.com" class="profile-email">hannah951109@gmail.com</a>
+
+      <div class="quote-box">
+        <div id="quoteText">「聰明是一種天賦，而善良是一種選擇。」</div>
+        <div id="quoteAuthor" class="quote-author">— 傑夫·貝佐斯</div>
+      </div>
+    </aside>
+
+    <!-- 右側面板與頁籤 -->
+    <section class="content-panel">
+      <nav class="tabs-nav">
+        <button class="tab-btn active" onclick="switchTab('social')">社群連結</button>
+        <button class="tab-btn" onclick="switchTab('guestbook')">留言板</button>
+        <button class="tab-btn" onclick="switchTab('about')">關於我</button>
+      </nav>
+
+      <!-- 頁籤 1：社群連結 -->
+      <div id="tab-social" class="tab-content active">
+        <div class="social-grid">
+          <!-- Instagram -->
+          <a id="linkInstagram" href="https://www.instagram.com/xiaohu._119?vrfl=MTltOTQ3dWtsMzF2ZA%3D%3D&utm_source=qr" target="_blank" class="social-card">
+            <div class="social-card-header">
+              <!-- Instagram SVG Logo -->
+              <svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+              <div class="social-card-title">Instagram</div>
+            </div>
+            <div class="social-card-desc">分享生活、攝影與創作內容。</div>
+          </a>
+
+          <!-- Facebook -->
+          <a id="linkFacebook" href="https://www.facebook.com/share/19Kh38RY84/?mibextid=wwXIfr" target="_blank" class="social-card">
+            <div class="social-card-header">
+              <!-- Facebook SVG Logo -->
+              <svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+              <div class="social-card-title">Facebook</div>
+            </div>
+            <div class="social-card-desc">文章、近況與社群分享。</div>
+          </a>
+
+          <!-- Threads -->
+          <a id="linkThreads" href="https://www.threads.com/@xiaohu._119?igshid=NTc4MTIwNjQ2YQ==" target="_blank" class="social-card">
+            <div class="social-card-header">
+              <!-- Threads SVG Logo -->
+              <svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10c0-5.523-4.477-10-10-10zm0 18a8 8 0 1 1 8-8c0 4.418-3.582 8-8 8zm1-11.5v3.25a2.25 2.25 0 0 1-4.5 0V8.5a2.25 2.25 0 0 1 4.5 0zm-2.25-1.5a.75.75 0 0 0-.75.75v3.25a.75.75 0 0 0 1.5 0V8.5a.75.75 0 0 0-.75-.75z"/></svg>
+              <div class="social-card-title">Threads</div>
+            </div>
+            <div class="social-card-desc">日常想法與社群互動。</div>
+          </a>
+
+          <!-- LINE -->
+          <div onclick="openLineModal()" class="social-card">
+            <div class="social-card-header">
+              <!-- LINE SVG Logo -->
+              <svg class="social-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+              <div class="social-card-title">LINE</div>
+            </div>
+            <div class="social-card-desc">透過 LINE 聯絡。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 頁籤 2：留言板 -->
+      <div id="tab-guestbook" class="tab-content">
+        <div class="guestbook-form">
+          <div class="form-group">
+            <label class="form-label" for="guestName">姓名</label>
+            <input type="text" id="guestName" class="form-input" placeholder="請輸入您的姓名" maxlength="30">
+          </div>
+          <div class="form-group">
+            <label class="form-label">給予評分</label>
+            <div class="rating-picker" id="ratingPicker">
+              <span class="rating-star active" data-value="1">★</span>
+              <span class="rating-star active" data-value="2">★</span>
+              <span class="rating-star active" data-value="3">★</span>
+              <span class="rating-star active" data-value="4">★</span>
+              <span class="rating-star active" data-value="5">★</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="guestMessage">留言內容</label>
+            <textarea id="guestMessage" class="form-textarea" placeholder="請輸入留言內容..." maxlength="150" oninput="updateCharCount()"></textarea>
+          </div>
+          <div class="form-footer">
+            <span id="charCount" class="char-count">0 / 150</span>
+            <button class="submit-btn" onclick="submitGuestbookMessage()">送出留言</button>
+          </div>
+        </div>
+
+        <div id="guestbookList" class="guestbook-list">
+          <!-- 留言將動態渲染於此 -->
+        </div>
+      </div>
+
+      <!-- 頁籤 3：關於我 -->
+      <div id="tab-about" class="tab-content">
+        <div class="about-card">
+          <h2 class="about-heading">個人簡介 & 設計理念</h2>
+          <p class="about-body">
+            大家好！我是狐狸。<br>
+            我目前就讀僑光科技大學的創意生活設計系。
+          </p>
+        </div>
+
+        <div class="about-card">
+          <h2 class="about-heading">關於個人 Logo 識別</h2>
+          <p class="about-body">
+            我的 Logo 結合我的暱稱設計出一隻可愛的狐狸小插圖。
+          </p>
+          <div class="metadata-grid">
+            <div class="metadata-item">
+              <span class="metadata-key">設計風格</span>
+              <span class="metadata-val">極簡 / 現代 / 個人品牌</span>
+            </div>
+            <div class="metadata-item">
+              <span class="metadata-key">專業領域</span>
+              <span class="metadata-val">生活創意</span>
+            </div>
+            <div class="metadata-item">
+              <span class="metadata-key">合作方式</span>
+              <span class="metadata-val">Email</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LINE 互動彈跳視窗 -->
+  <div id="lineModal" class="modal-overlay" onclick="closeLineModalOnOutside(event)">
+    <div class="modal-card">
+      <div class="modal-title">加入 LINE 好友</div>
+      <div class="qr-container">
+        <img id="lineQrImage" src="https://line.me/ti/p/JgHgOJHRpI" alt="LINE QR Code" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22140%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.5%22><rect x=%223%22 y=%223%22 width=%227%22 height=%227%22/><rect x=%2214%22 y=%223%22 width=%227%22 height=%227%22/><rect x=%223%22 y=%2214%22 width=%227%22 height=%227%22/><path d=%22M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3v1h-3z%22/></svg>'">
+      </div>
+      <div id="lineIdText" class="line-id-text">LINE ID: Hannah951109</div>
+      <div id="copyToast" class="copy-toast">已複製</div>
+      <div class="modal-actions">
+        <button class="modal-btn btn-secondary" onclick="closeLineModal()">關閉</button>
+        <button class="modal-btn btn-primary" onclick="copyLineId()">複製 ID</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STUDENT_CONFIG = {
+      name: "HSU-YUQIAO",
+      chineseName: "徐郁喬",
+      brand: "heel-hand",
+      location: "台灣，台中",
+      email: "hannah951109@gmail.com",
+      instagram: "https://www.instagram.com/xiaohu._119?vrfl=MTltOTQ3dWtsMzF2ZA%3D%3D&utm_source=qr",
+      instagramUsername: "@xiaohu._119",
+      facebook: "https://www.facebook.com/share/19Kh38RY84/?mibextid=wwXIfr",
+      facebookUsername: "徐郁喬",
+      threads: "https://www.threads.com/@xiaohu._119?igshid=NTc4MTIwNjQ2YQ==",
+      threadsUsername: "@狐狸🦊",
+      lineId: "Hannah951109",
+      lineQrCode: "https://line.me/ti/p/JgHgOJHRpI",
+      logo: "https://cdn.phototourl.com/member/2026-11-02-1abc9e28-2e74-4d2b-9d9e-3da55635fdc3.png",
+      bio: "大家好我是徐郁喬，暱稱是狐狸🦊，請大家多多指教。",
+      quote: "「聰明是一種天賦，而善良是一種選擇。」",
+      quoteAuthor: "— 傑夫·貝佐斯"
+    };
+
+    let currentRating = 5;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("profileNameEn").textContent = STUDENT_CONFIG.name;
+      document.getElementById("profileNameZh").textContent = STUDENT_CONFIG.chineseName;
+      document.getElementById("brandName").textContent = STUDENT_CONFIG.brand;
+      document.getElementById("profileLocation").textContent = STUDENT_CONFIG.location;
+      document.getElementById("profileBio").textContent = STUDENT_CONFIG.bio;
+      
+      const emailEl = document.getElementById("profileEmail");
+      emailEl.textContent = STUDENT_CONFIG.email;
+      emailEl.href = `mailto:${STUDENT_CONFIG.email}`;
+
+      document.getElementById("quoteText").textContent = STUDENT_CONFIG.quote;
+      document.getElementById("quoteAuthor").textContent = STUDENT_CONFIG.quoteAuthor;
+
+      document.getElementById("linkInstagram").href = STUDENT_CONFIG.instagram;
+      document.getElementById("linkFacebook").href = STUDENT_CONFIG.facebook;
+      document.getElementById("linkThreads").href = STUDENT_CONFIG.threads;
+
+      document.getElementById("headerLogo").src = STUDENT_CONFIG.logo;
+      document.getElementById("profileAvatar").src = STUDENT_CONFIG.logo;
+      document.getElementById("lineIdText").textContent = `LINE ID: ${STUDENT_CONFIG.lineId}`;
+
+      renderGuestbook();
+
+      const cursor = document.getElementById("laserCursor");
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let currentX = mouseX;
+      let currentY = mouseY;
+
+      document.addEventListener("mousemove", (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+      });
+
+      function updateCursor() {
+        currentX += (mouseX - currentX) * 0.35;
+        currentY += (mouseY - currentY) * 0.35;
+        cursor.style.left = `${currentX}px`;
+        cursor.style.top = `${currentY}px`;
+        requestAnimationFrame(updateCursor);
+      }
+      updateCursor();
+
+      const stars = document.querySelectorAll(".rating-star");
+      stars.forEach(star => {
+        star.addEventListener("click", (e) => {
+          const val = parseInt(e.target.getAttribute("data-value"));
+          currentRating = val;
+          stars.forEach(s => {
+            if (parseInt(s.getAttribute("data-value")) <= val) {
+              s.classList.add("active");
+            } else {
+              s.classList.remove("active");
+            }
+          });
+        });
+      });
+
+      initBackgroundAndPainter();
+      bindCursorHover();
+    });
+
+    let userDrawings = []; 
+    let isDrawing = false;
+    let painterTool = 'draw';
+    let isPaintingModeActive = false;
+
+    function togglePainterMode() {
+      isPaintingModeActive = !isPaintingModeActive;
+      document.body.classList.toggle("painting-mode", isPaintingModeActive);
+      const btn = document.getElementById("painterToggleBtn");
+      if (isPaintingModeActive) {
+        btn.textContent = "🔒 關閉繪圖模式";
+        btn.style.borderColor = "#38bdf8";
+        btn.style.background = "rgba(56, 189, 248, 0.2)";
+      } else {
+        btn.textContent = "🎨 開啟繪圖模式";
+        btn.style.borderColor = "";
+        btn.style.background = "";
+      }
+    }
+
+    function togglePainterPanel() {
+      const panel = document.getElementById("painterPanel");
+      panel.classList.toggle("active");
+    }
+
+    function setPainterTool(tool) {
+      painterTool = tool;
+      document.getElementById("drawModeBtn").classList.toggle("active", tool === 'draw');
+      document.getElementById("eraseModeBtn").classList.toggle("active", tool === 'erase');
+    }
+
+    function clearDrawings() {
+      userDrawings = [];
+      const canvas = document.getElementById("paintCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function initBackgroundAndPainter() {
+      const dreamyCanvas = document.getElementById("dreamyCanvas");
+      const dCtx = dreamyCanvas.getContext("2d");
+
+      const paintCanvas = document.getElementById("paintCanvas");
+      const pCtx = paintCanvas.getContext("2d");
+
+      function resizeCanvases() {
+        dreamyCanvas.width = window.innerWidth;
+        dreamyCanvas.height = window.innerHeight;
+        paintCanvas.width = window.innerWidth;
+        paintCanvas.height = window.innerHeight;
+      }
+      resizeCanvases();
+      window.addEventListener("resize", resizeCanvases);
+
+      const particles = [];
+      for (let i = 0; i < 35; i++) {
+        particles.push({
+          x: Math.random() * dreamyCanvas.width,
+          y: Math.random() * dreamyCanvas.height,
+          radius: Math.random() * 2 + 1,
+          color: Math.random() > 0.5 ? 'rgba(56, 189, 248, ' : 'rgba(255, 255, 255, ',
+          alpha: Math.random() * 0.6 + 0.2,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3,
+          pulse: Math.random() * 0.02 + 0.01
+        });
+      }
+
+      paintCanvas.addEventListener("mousedown", (e) => {
+        if (!isPaintingModeActive) return;
+        if (e.button === 0) {
+          isDrawing = true;
+          const color = document.getElementById("brushColor").value;
+          const size = document.getElementById("brushSize").value;
+          userDrawings.push({
+            tool: painterTool,
+            color: color,
+            size: size,
+            points: [{ x: e.clientX, y: e.clientY }]
+          });
+        }
+      });
+
+      paintCanvas.addEventListener("mousemove", (e) => {
+        if (!isPaintingModeActive || !isDrawing || userDrawings.length === 0) return;
+        userDrawings[userDrawings.length - 1].points.push({ x: e.clientX, y: e.clientY });
+      });
+
+      window.addEventListener("mouseup", () => {
+        isDrawing = false;
+      });
+
+      paintCanvas.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        clearDrawings();
+      });
+
+      function animate() {
+        dCtx.clearRect(0, 0, dreamyCanvas.width, dreamyCanvas.height);
+        const isLight = document.body.classList.contains("light-theme");
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0) p.x = dreamyCanvas.width;
+          if (p.x > dreamyCanvas.width) p.x = 0;
+          if (p.y < 0) p.y = dreamyCanvas.height;
+          if (p.y > dreamyCanvas.height) p.y = 0;
+
+          p.alpha += Math.sin(Date.now() * p.pulse) * 0.01;
+          p.alpha = Math.max(0.1, Math.min(0.8, p.alpha));
+
+          dCtx.beginPath();
+          dCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          dCtx.fillStyle = p.color + (isLight ? p.alpha * 0.4 : p.alpha) + ')';
+          dCtx.shadowBlur = 8;
+          dCtx.shadowColor = isLight ? 'rgba(14, 165, 233, 0.3)' : 'rgba(56, 189, 248, 0.6)';
+          dCtx.fill();
+        });
+
+        pCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+        userDrawings.forEach(stroke => {
+          if (stroke.points.length > 1) {
+            pCtx.save();
+            pCtx.beginPath();
+            pCtx.moveTo(stroke.points[0].x, stroke.points[0].y);
+            for (let i = 1; i < stroke.points.length; i++) {
+              pCtx.lineTo(stroke.points[i].x, stroke.points[i].y);
+            }
+            if (stroke.tool === 'erase') {
+              pCtx.globalCompositeOperation = 'destination-out';
+              pCtx.lineWidth = stroke.size * 3;
+            } else {
+              pCtx.strokeStyle = stroke.color;
+              pCtx.lineWidth = stroke.size;
+              pCtx.shadowBlur = 10;
+              pCtx.shadowColor = stroke.color;
+            }
+            pCtx.lineCap = 'round';
+            pCtx.lineJoin = 'round';
+            pCtx.stroke();
+            pCtx.restore();
+          }
+        });
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    function bindCursorHover() {
+      const clickableElements = document.querySelectorAll("a, button, .social-card, input, textarea, [onclick], .rating-star");
+      clickableElements.forEach(el => {
+        el.addEventListener("mouseenter", () => {
+          document.body.classList.add("cursor-hover");
+        });
+        el.addEventListener("mouseleave", () => {
+          document.body.classList.remove("cursor-hover");
+        });
+      });
+    }
+
+    let bubbleTimer = null;
+    const foxMessages = [
+      "嗨！我是狐狸🦊 很高興你來參觀我的網站！",
+      "今天也是充滿創意與靈感的一天 ✨",
+      "有任何想法或想聊聊的，隨時聯絡我喔 👀"
+    ];
+
+    function triggerFoxSpeech(event) {
+      event.preventDefault();
+      const bubble = document.getElementById("foxBubble");
+      const logoImg = document.getElementById("headerLogo");
+
+      logoImg.classList.add("shake");
+      setTimeout(() => {
+        logoImg.classList.remove("shake");
+      }, 400);
+      
+      const randomIndex = Math.floor(Math.random() * foxMessages.length);
+      bubble.textContent = foxMessages[randomIndex];
+
+      bubble.classList.add("show");
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => {
+        bubble.classList.remove("show");
+      }, 3000);
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("light-theme");
+      clearDrawings();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach(content => content.classList.remove("active"));
+
+      event.currentTarget.classList.add("active");
+      document.getElementById(`tab-${tabId}`).classList.add("active");
+      bindCursorHover();
+    }
+
+    function openLineModal() {
+      document.getElementById("lineModal").classList.add("active");
+    }
+
+    function closeLineModal() {
+      document.getElementById("lineModal").classList.remove("active");
+      const toast = document.getElementById("copyToast");
+      toast.classList.remove("show");
+    }
+
+    function closeLineModalOnOutside(event) {
+      if (event.target.id === "lineModal") {
+        closeLineModal();
+      }
+    }
+
+    function copyLineId() {
+      navigator.clipboard.writeText(STUDENT_CONFIG.lineId).then(() => {
+        const toast = document.getElementById("copyToast");
+        toast.classList.add("show");
+        setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2000);
+      });
+    }
+
+    function updateCharCount() {
+      const messageInput = document.getElementById("guestMessage");
+      const currentLength = messageInput.value.length;
+      document.getElementById("charCount").textContent = `${currentLength} / 150`;
+    }
+
+    function getGuestbookData() {
+      const data = localStorage.getItem("student_portal_guestbook_v2");
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveGuestbookData(data) {
+      localStorage.setItem("student_portal_guestbook_v2", JSON.stringify(data));
+    }
+
+    function submitGuestbookMessage() {
+      const nameInput = document.getElementById("guestName");
+      const messageInput = document.getElementById("guestMessage");
+      
+      const name = nameInput.value.trim();
+      const message = messageInput.value.trim();
+
+      if (!name || !message) {
+        alert("請填寫姓名與留言內容。");
+        return;
+      }
+
+      const newItem = {
+        id: Date.now(),
+        name: name,
+        rating: currentRating,
+        message: message,
+        likes: 0,
+        liked: false,
+        date: new Date().toLocaleDateString("zh-TW", { year: 'numeric', month: '2-digit', day: '2-digit' })
+      };
+
+      const guestbook = getGuestbookData();
+      guestbook.unshift(newItem);
+      saveGuestbookData(guestbook);
+
+      nameInput.value = "";
+      messageInput.value = "";
+      updateCharCount();
+      renderGuestbook();
+    }
+
+    function toggleLike(id) {
+      let guestbook = getGuestbookData();
+      guestbook = guestbook.map(item => {
+        let currentItem = item;
+        if (currentItem.id === id) {
+          if (currentItem.liked) {
+            currentItem.likes -= 1;
+            currentItem.liked = false;
+          } else {
+            currentItem.likes += 1;
+            currentItem.liked = true;
+          }
+        }
+        return currentItem;
+      });
+      saveGuestbookData(guestbook);
+      renderGuestbook();
+    }
+
+    function deleteGuestbookItem(id) {
+      let guestbook = getGuestbookData();
+      guestbook = guestbook.filter(item => item.id !== id);
+      saveGuestbookData(guestbook);
+      renderGuestbook();
+    }
+
+    function renderGuestbook() {
+      const listContainer = document.getElementById("guestbookList");
+      const guestbook = getGuestbookData();
+
+      if (guestbook.length === 0) {
+        listContainer.innerHTML = `<div class="empty-state">目前還沒有留言。</div>`;
+        return;
+      }
+
+      listContainer.innerHTML = guestbook.map(item => {
+        const starsText = "★".repeat(item.rating || 5);
+        return `
+          <div class="guestbook-item">
+            <div class="guestbook-item-header">
+              <div class="guestbook-author-info">
+                <span class="guestbook-author">${escapeHTML(item.name)}</span>
+                <span class="guestbook-stars">${starsText}</span>
+              </div>
+              <span class="guestbook-date">${item.date}</span>
+            </div>
+            <div class="guestbook-text">${escapeHTML(item.message)}</div>
+            <div class="guestbook-footer-actions">
+              <button class="like-btn ${item.liked ? 'liked' : ''}" onclick="toggleLike(${item.id})">
+                ❤️ <span>${item.likes || 0}</span>
+              </button>
+              <button class="delete-btn" onclick="deleteGuestbookItem(${item.id})">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      bindCursorHover();
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, 
+        tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+      );
+    }
+  </script>
+</body>
+</html>

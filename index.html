@@ -491,7 +491,15 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
 /* bottom-aligned with the pet so the lowest button is never clipped
    by the viewport edge (the column is taller than the pet) */
 .pet-tools{position:absolute;bottom:0;left:calc(100% + 7px);
-  display:flex;flex-direction:row;align-items:flex-end;gap:7px;pointer-events:none}
+  display:flex;flex-direction:row;align-items:flex-end;gap:7px;pointer-events:none;
+  transition:opacity .18s,visibility .18s}
+/* while the pet is walking off one edge / in from the other, its
+   buttons, bubble and effects leave with it instead of floating at
+   the edge; they fade back once it is fully on screen again */
+.pet-wrap.exiting .pet-tools,.pet-wrap.exiting .pet-bubble,
+.pet-wrap.exiting .pet-cake,.pet-wrap.exiting .pet-fx{
+  opacity:0;visibility:hidden}
+.pet-wrap.exiting .pet-tools button{pointer-events:none}
 .pet-wrap.tools-left .pet-tools{left:auto;right:calc(100% + 7px);flex-direction:row-reverse}
 .pet-tools-main{display:flex;flex-direction:column;gap:7px;pointer-events:none}
 .pet-tools button{pointer-events:auto;touch-action:manipulation;
@@ -1035,7 +1043,11 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
 
   /* ================= interactive desktop pet =================
      One pet at a time (狐狸 / 白白). It walks along the bottom of the
-     viewport on its own, turns, pauses and chats — and acts by itself:
+     viewport on its own with wrap-around edges: it walks fully out
+     one side and back in from the other (never bouncing off an
+     edge), then pauses and chats; after a rest it may turn around,
+     so it crosses both right-to-left and left-to-right — and acts
+     by itself:
      nod / shake / wave are frame-by-frame sprite animations (the head
      and arm move inside the frames in assets/frames/), played by
      swapping the img src, never by shaking the whole picture.
@@ -1095,7 +1107,9 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   var lift = 0;                 /* px above the floor */
   var vy = 0;                   /* vertical velocity while airborne */
   var mode = 'idle';            /* idle | walk | air | drag | sleep */
-  var targetX = x;
+  var walkDir = 1;              /* heading: +1 right, -1 left; edges
+                                   never flip it (wrap-around) */
+  var walkLeft = 0;             /* px remaining in this walk leg */
   var decideAt = performance.now() + 1800;
   var chatterAt = performance.now() + 9000 + Math.random() * 8000;
   var bubbleUntil = 0;
@@ -1180,11 +1194,24 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   function decide(now){
     if(reduceMotion){ setMode('idle'); decideAt = now + 4000; return; }
     if(Math.random() < 0.68){
+      /* After a rest it may turn around and head the other way, so
+         sometimes it crosses right-to-left, sometimes left-to-right.
+         This is the only place the heading changes — never at an
+         edge: one walk leg = walk fully out of the edge it is
+         heading for, re-enter from the opposite edge and stop a
+         little way in, still facing the same way. */
+      if(Math.random() < 0.45) walkDir = -walkDir;
       var b = bounds();
-      targetX = b.min + Math.random() * (b.max - b.min);
-      if(Math.abs(targetX - x) < 60) targetX = clampX(x + (Math.random() < .5 ? -140 : 140));
+      var W = window.innerWidth;
+      var endX;
+      if(walkDir > 0){
+        endX = Math.min(b.max, b.min + 60 + Math.random() * W * 0.35);
+        walkLeft = (W - x) + petW + endX;
+      }else{
+        endX = Math.max(b.min, b.max - 60 - Math.random() * W * 0.35);
+        walkLeft = (x + petW) + (W - endX);
+      }
       setMode('walk');
-      decideAt = now + 9000; /* safety cap; arrival ends the walk sooner */
     }else{
       setMode('idle');
       decideAt = now + 1600 + Math.random() * 2600;
@@ -1432,7 +1459,9 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   document.getElementById('petFeed').addEventListener('click', feed);
   sleepBtn.addEventListener('click', toggleSleep);
 
-  window.addEventListener('resize', function(){ x = clampX(x); });
+  window.addEventListener('resize', function(){
+    if(mode !== 'walk') x = clampX(x); /* walking wraps on its own */
+  });
 
   /* it waves hello by itself when the page opens, then a one-time
      hint so visitors discover the pet is interactive */
@@ -1448,17 +1477,22 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
     var dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
 
+    petW = wrap.offsetWidth || petW;
     if(mode === 'walk'){
-      var diff = targetX - x;
-      var step = SPEED * dt;
-      if(Math.abs(diff) <= step){
-        x = targetX;
+      var step = Math.min(SPEED * dt, walkLeft);
+      x += walkDir * step;
+      walkLeft -= step;
+      /* wrap-around: once fully out one side, reappear fully out
+         of the other side and keep walking the same direction */
+      if(walkDir > 0 && x >= window.innerWidth)
+        x -= window.innerWidth + petW;
+      else if(walkDir < 0 && x <= -petW)
+        x += window.innerWidth + petW;
+      if(walkLeft <= 0){
+        x = clampX(x); /* leg ends a little way in from the edge */
         setMode('idle');
         decideAt = now + 1500 + Math.random() * 2800;
-      }else{
-        x += (diff > 0 ? step : -step);
       }
-      if(now > decideAt) decide(now);
     }else if(mode === 'idle'){
       if(now > decideAt) decide(now);
     }else if(mode === 'air'){
@@ -1510,8 +1544,12 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
     if(now > chatterAt){
       chatterAt = now + 16000 + Math.random() * 16000;
       if((mode === 'idle' || mode === 'walk') && now > bubbleUntil && !document.hidden){
-        say(pick(PETS[cur].idle), 2600);
-        if(mode === 'walk'){ setMode('idle'); decideAt = now + 2800; }
+        if(mode === 'walk' && (x < 6 || x > window.innerWidth - petW - 6)){
+          chatterAt = now + 3000; /* mid-crossing: let it finish first */
+        }else{
+          say(pick(PETS[cur].idle), 2600);
+          if(mode === 'walk'){ setMode('idle'); decideAt = now + 2800; }
+        }
       }
     }
     if(bubbleUntil && now > bubbleUntil){
@@ -1523,7 +1561,11 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
       cakeUntil = 0;
     }
 
-    x = clampX(x);
+    /* only walking may take it past the edges; every other mode
+       (drag, drop, sleep, actions) stays fully on screen */
+    if(mode !== 'walk') x = clampX(x);
+    wrap.classList.toggle('exiting',
+      x < 6 || x > window.innerWidth - petW - 6);
     wrap.style.transform =
       'translate3d(' + x.toFixed(1) + 'px,' + (-lift).toFixed(1) + 'px,0)';
     /* keep the tool buttons on-screen: flip them to the pet's left

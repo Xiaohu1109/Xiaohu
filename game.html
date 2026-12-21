@@ -38,6 +38,31 @@ a{color:inherit}button{font:inherit;color:inherit;cursor:pointer;touch-action:ma
 .stage{height:auto!important;aspect-ratio:2/3;background:#dac9c9!important}.stage:before{z-index:3;inset:9px;box-shadow:none;border-radius:10px;border-color:#fff5}.stage:after{z-index:4}.scene-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}.doll{z-index:5;cursor:pointer;outline:none;transform-origin:50% 85%}.doll:focus-visible{outline:2px dashed #fff;border-radius:25px}.doll.react{animation:foxBounce .48s ease}.signature{z-index:7}.speech{position:absolute;z-index:10;left:10px;top:12px;max-width:68%;padding:9px 12px;border-radius:14px 14px 14px 3px;background:#fff5f6f5;color:#513c4a;border:1px solid #e7c2d2;box-shadow:0 4px 16px #40233730;font-size:12px;pointer-events:none}.speech[hidden]{display:none}.flash{position:absolute;inset:0;background:white;opacity:0;z-index:20;pointer-events:none}.flash.fire{animation:flash .5s ease-out}.scene-heading{display:flex;justify-content:space-between;margin:17px 0 7px;color:var(--pink);font-size:13px}.scene-heading small{color:var(--muted)}.scene-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.scene-choice{padding:5px;border:1px solid var(--line);border-radius:9px;background:#ffffff08;display:grid;gap:4px;text-align:center;font-size:11px}.scene-choice img{width:100%;height:52px;object-fit:cover;border-radius:5px}.scene-choice[aria-pressed=true]{outline:2px solid var(--pink);background:#ffffff12}.dialogue-strip{margin-top:14px;padding:10px 13px;background:#ffffff08;border:1px solid #ffffff16;border-radius:12px}.dialogue-strip span{font-size:11px;color:var(--gold)}.dialogue-strip p{font-size:13px;margin:3px 0 0;color:var(--white)}.noteCard{font-size:12px}.smallbtn:disabled{opacity:.4;cursor:not-allowed}#photoDialog{width:min(440px,92vw);max-height:92vh;overflow:auto;background:#302531;color:#fff;border:1px solid #8b6b80;border-radius:18px;padding:17px}#photoDialog::backdrop{background:#130e18bb}.photo-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.photo-head small{font-size:10px;color:var(--gold);letter-spacing:.13em}.photo-head h2{font-size:19px;margin:3px 0}.photo-head button{flex:0}.polaroid{background:#fff5f5;padding:10px 10px 15px;border-radius:4px;color:#59404f;margin-bottom:12px;text-align:center}.polaroid img{display:block;width:100%;max-height:56vh;object-fit:contain;background:#e8d5de}.polaroid div{font:italic 13px Georgia,serif;padding-top:8px}@keyframes foxBounce{0%,100%{transform:translateX(-50%)}40%{transform:translateX(-50%) translateY(-6px) rotate(-.8deg)}70%{transform:translateX(-50%) translateY(1px)}}@keyframes flash{0%{opacity:.95}100%{opacity:0}}@media(prefers-reduced-motion:reduce){.doll.react,.flash.fire{animation:none}}@media(min-width:981px){#game>.panel:first-child{position:static}} 
 .doll-intro{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center;padding:15px 18px;margin:0 0 18px;background:#352734;border:1px solid var(--line);border-radius:16px}.doll-intro img{width:84px;height:84px;object-fit:cover;object-position:top;border-radius:13px;background:#ddc4d3}.doll-intro h2{font-size:19px;margin:4px 0;color:var(--pink)}.doll-intro p{font-size:13px;color:var(--white);margin:0}.doll-intro .eyebrow{font-size:10px;letter-spacing:.12em}.profileTop img{object-position:center}.item[data-type=hair] .thumb{object-fit:contain}@media(max-width:560px){.doll-intro{grid-template-columns:64px 1fr;padding:12px;gap:10px}.doll-intro img{width:64px;height:64px}} 
 html{scroll-behavior:smooth;scroll-padding-top:12px}.hero{padding:26px 0 24px}.footer{text-align:center;padding:18px 0;border-top:1px solid var(--line)}.footer a{color:var(--pink)}.nav a:hover,.nav a:focus-visible{color:var(--pink)}
+/* game music button */
+
+
+.game-music{position:fixed;right:16px;z-index:990;min-height:46px;padding:10px 18px;
+  bottom:calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  display:inline-flex;align-items:center;gap:7px;cursor:pointer;
+  font:700 14px/1 -apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",sans-serif;
+  color:var(--white);background:#3b2c3af2;border:1.5px solid var(--pink);border-radius:999px;
+  box-shadow:0 8px 22px #0006;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:transform .14s,background .2s,color .2s}
+
+.game-music:hover{transform:rotate(-1.2deg)}
+
+.game-music:active{transform:translateY(2px)}
+
+.game-music .note{display:inline-block;font-size:17px;color:var(--pink)}
+
+.game-music.on{background:#e5b7cc;color:#382232;border-color:#ffeef5}
+
+.game-music.on .note{color:#b03a6e;animation:gameNoteBounce .9s ease-in-out infinite}
+
+.game-music.pending{border-color:var(--gold)}
+
+.game-music.pending .note{color:var(--gold)}
+.game-music.on .note{animation:none}
 </style>
 </head>
 <body>
@@ -158,6 +183,197 @@ ready.then(()=>{
   if(hairThumbs.hair_down)$('dollPortrait').src=hairThumbs.hair_down;
   document.querySelectorAll('.item[data-type="hair"]').forEach(b=>{const src=hairThumbs[b.dataset.id];if(src)b.querySelector('img').src=src;});
 });
+</script>
+<button class="game-music pending" id="gameMusicBtn" type="button" aria-pressed="true"
+  aria-label="遊戲音樂已開啟，點一下播放" title="點一下播放遊戲音樂 ♪">
+  <span class="note" id="gameMusicNote" aria-hidden="true">♪</span><span id="gameMusicLabel">點我播放</span>
+</button>
+<script>
+/* ===== game background music =====
+   One cute, bouncy dress-up loop synthesized with WebAudio
+   (music box + soft bass/arpeggio) — no audio file, no
+   copyrighted tune, kept quiet. Browsers only let sound start
+   after a user gesture, so it begins on the first tap anywhere
+   in the game (or on the ♪ button); until then the button
+   honestly reads 點我播放. When the game is opened from the
+   site, the site pauses/resumes this music via postMessage so
+   the two never play over each other. */
+(function(){
+  var btn = document.getElementById('gameMusicBtn');
+  var noteEl = document.getElementById('gameMusicNote');
+  var labelEl = document.getElementById('gameMusicLabel');
+  if(!btn) return;
+  var desired = true;   /* user's on/off choice (starts on, pending) */
+  var held = false;     /* paused by the site while overlay is closed */
+  var ctx = null, bus = null, timer = null;
+  var stepIdx = 0, nextAt = 0;
+  var STEP = 0.30;      /* eighth note, ~100bpm, light and bouncy */
+  /* original 8-bar melody, MIDI notes, 0 = rest */
+  var MELODY = [
+    76,79,84,79,81,79,76,74,   /* C  */
+    76,0,81,79,76,74,72,0,     /* Am */
+    77,81,84,81,79,77,76,74,   /* F  */
+    74,79,83,79,81,0,79,0,     /* G  */
+    76,79,84,86,84,79,81,79,   /* C  */
+    81,0,76,79,81,79,76,74,    /* Am */
+    84,81,77,81,79,77,74,72,   /* F  */
+    83,79,74,79,81,79,0,0];    /* G -> loops back to C */
+  var CHORDS = [
+    { bass:48, arp:[60,64,67,64] },
+    { bass:45, arp:[57,60,64,60] },
+    { bass:41, arp:[57,60,65,60] },
+    { bass:43, arp:[59,62,67,62] },
+    { bass:48, arp:[60,64,67,64] },
+    { bass:45, arp:[57,60,64,60] },
+    { bass:41, arp:[57,60,65,60] },
+    { bass:43, arp:[59,62,67,62] }];
+  function hz(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+  function sounding(){
+    return !!(desired && !held && ctx && ctx.state === 'running' && timer);
+  }
+  function render(){
+    var on = sounding();
+    btn.classList.toggle('on', on);
+    btn.classList.toggle('pending', desired && !on && !held);
+    btn.setAttribute('aria-pressed', desired ? 'true' : 'false');
+    if(on){
+      noteEl.textContent = '♫'; labelEl.textContent = '音樂開';
+      btn.setAttribute('aria-label', '遊戲音樂播放中，點一下關閉');
+      btn.title = '關閉遊戲音樂';
+    }else if(desired && held){
+      noteEl.textContent = '♪'; labelEl.textContent = '音樂暫停';
+      btn.setAttribute('aria-label', '遊戲音樂暫停中');
+      btn.title = '遊戲音樂暫停中';
+    }else if(desired){
+      noteEl.textContent = '♪'; labelEl.textContent = '點我播放';
+      btn.setAttribute('aria-label', '遊戲音樂已開啟，點一下播放');
+      btn.title = '點一下播放遊戲音樂 ♪';
+    }else{
+      noteEl.textContent = '♪'; labelEl.textContent = '音樂關';
+      btn.setAttribute('aria-label', '遊戲音樂關閉，點一下開啟');
+      btn.title = '開啟遊戲音樂 ♪';
+    }
+  }
+  function playNote(midi, at, peak, decay, soft){
+    /* music-box voice: fundamental + faint high partials;
+       soft = plain triangle for the bass line */
+    var partials = soft ? [[1,1]] : [[1,1],[3.01,0.15],[5.02,0.04]];
+    for(var i = 0; i < partials.length; i++){
+      var osc = ctx.createOscillator();
+      var g = ctx.createGain();
+      osc.type = soft ? 'triangle' : 'sine';
+      osc.frequency.value = hz(midi) * partials[i][0];
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(peak * partials[i][1], at + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+      osc.connect(g); g.connect(bus);
+      osc.start(at); osc.stop(at + decay + 0.05);
+    }
+  }
+  function scheduleStep(step, at){
+    var bar = Math.floor(step / 8) % CHORDS.length;
+    var inBar = step % 8;
+    var mel = MELODY[step % MELODY.length];
+    if(mel) playNote(mel, at, 0.11, 1.5, false);
+    if(mel && inBar === 0) playNote(mel - 12, at, 0.028, 1.2, false);
+    if(inBar % 2 === 0)
+      playNote(CHORDS[bar].arp[inBar / 2], at, 0.032, 1.0, false);
+    if(inBar === 0) playNote(CHORDS[bar].bass, at, 0.05, 1.6, true);
+    if(inBar === 4) playNote(CHORDS[bar].bass + 7, at, 0.034, 1.2, true);
+  }
+  function tick(){
+    if(!ctx) return;
+    /* after a hidden tab the clock has moved on — resync instead
+       of bursting out every missed note at once */
+    if(nextAt < ctx.currentTime - 0.1) nextAt = ctx.currentTime + 0.06;
+    while(nextAt < ctx.currentTime + 0.28){
+      scheduleStep(stepIdx, nextAt);
+      nextAt += STEP;
+      stepIdx = (stepIdx + 1) % MELODY.length;
+    }
+  }
+  function start(){
+    if(!ctx || !desired || held){ render(); return; }
+    bus.gain.cancelScheduledValues(ctx.currentTime);
+    bus.gain.setTargetAtTime(0.72, ctx.currentTime, 0.25);
+    if(!timer){
+      nextAt = ctx.currentTime + 0.06;
+      timer = setInterval(tick, 90);
+      tick();
+    }
+    render();
+  }
+  function stop(){
+    if(timer){ clearInterval(timer); timer = null; }
+    if(ctx && bus) bus.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+    render();
+  }
+  function unlock(){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    if(!ctx){
+      ctx = new AC();
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -20;
+      comp.connect(ctx.destination);
+      bus = ctx.createGain();
+      bus.gain.value = 0;
+      bus.connect(comp);
+      /* soft echo so the music box feels like it is in a room */
+      var delay = ctx.createDelay(1);
+      delay.delayTime.value = STEP * 1.5;
+      var fb = ctx.createGain(); fb.gain.value = 0.18;
+      var damp = ctx.createBiquadFilter();
+      damp.type = 'lowpass'; damp.frequency.value = 2000;
+      var wet = ctx.createGain(); wet.gain.value = 0.13;
+      bus.connect(delay);
+      delay.connect(damp); damp.connect(fb); fb.connect(delay);
+      delay.connect(wet); wet.connect(comp);
+      ctx.addEventListener('statechange', render);
+    }
+    if(ctx.state === 'suspended'){
+      var p = ctx.resume();
+      if(p && p.then) p.then(function(){
+        if(desired && !held) start(); else render();
+      });
+    }
+    if(desired && !held) start(); else render();
+  }
+  btn.addEventListener('click', function(){
+    var wasPending = desired && !sounding() && !held;
+    unlock();
+    if(wasPending){ start(); return; } /* 點我播放: play, don't toggle off */
+    desired = !desired;
+    if(desired) start(); else stop();
+    render();
+  });
+  /* first tap anywhere in the game starts the music (the button
+     itself is excluded: its click handler above decides) */
+  document.addEventListener('pointerdown', function(e){
+    if(e.target && e.target.closest && e.target.closest('#gameMusicBtn')) return;
+    if(desired && !held) unlock();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    if(e.target && e.target.closest && e.target.closest('#gameMusicBtn')) return;
+    if(desired && !held) unlock();
+  });
+  /* site overlay open/close: pause here, resume there — the
+     user's own on/off choice above is never overwritten */
+  window.addEventListener('message', function(e){
+    if(!e.data || e.data.type !== 'fox-wardrobe-music') return;
+    if(e.data.action === 'pause'){ held = true; stop(); }
+    else if(e.data.action === 'resume'){
+      held = false;
+      if(desired && ctx) unlock(); else render();
+    }
+  });
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){ if(timer){ clearInterval(timer); timer = null; } render(); }
+    else if(desired && !held && ctx) unlock();
+  });
+  render();
+})();
 </script>
 </body>
 </html>

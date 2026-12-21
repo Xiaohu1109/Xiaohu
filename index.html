@@ -921,7 +921,7 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
         <p>幫小雪搭配喜歡的造型，挑一個場景，拍下專屬的穿搭照片 ♡</p>
         <div class="game-keys"><span>👗 換裝搭配</span><span>📷 拍照留念</span><span>♡ 穿搭收藏</span></div>
         <button class="btn btn-primary" id="gameOpen" type="button">開始玩 ▶</button>
-        <div class="game-note">手機、電腦都能玩，玩完按「回到網站」就回來了。<br>
+        <div class="game-note">手機、電腦都能玩，進遊戲點一下就有音樂 ♪ 玩完按「回到網站」就回來了。<br>
           <a class="game-direct" href="game.html" target="_blank" rel="noopener">打不開？直接開啟遊戲 ↗</a></div>
       </div>
     </article>
@@ -1000,6 +1000,18 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   var gameFallback = document.getElementById('gameFallback');
   var gameLoaded = false;
   var gameTimer = null;
+  var gameIsOpen = false;
+  /* tell the game iframe to pause/resume its own music so it never
+     plays over the site music (and never keeps playing, hidden,
+     after 回到網站). Same-origin page; the game only reacts to this
+     exact message type. */
+  function notifyGameMusic(action){
+    try{
+      if(gameFrame && gameFrame.contentWindow)
+        gameFrame.contentWindow.postMessage(
+          { type: 'fox-wardrobe-music', action: action }, '*');
+    }catch(err){}
+  }
   function armGameFallback(){
     /* never leave the user staring at 載入中: if the iframe has not
        loaded in 7s, offer a direct link that opens the game page */
@@ -1013,11 +1025,17 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
       if(gameFrame.getAttribute('src')){
         gameLoaded = true; gameLoading.hidden = true;
         if(gameTimer) clearTimeout(gameTimer);
+        /* a pause/resume sent while the game was still loading is
+           lost, so re-send the current state once it is ready */
+        notifyGameMusic(gameIsOpen ? 'resume' : 'pause');
       }
     });
   }
   function openGame(){
     if(!gameOverlay) return;
+    gameIsOpen = true;
+    holdSiteMusicForGame(); /* site music pauses while playing */
+    notifyGameMusic('resume');
     gameOverlay.hidden = false;
     document.body.classList.add('game-open');
     if(gameLoaded){
@@ -1033,7 +1051,10 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   }
   function closeGame(){
     if(!gameOverlay || gameOverlay.hidden) return;
+    gameIsOpen = false;
+    notifyGameMusic('pause'); /* game music stops with the overlay */
     gameOverlay.hidden = true;
+    releaseSiteMusicAfterGame(); /* resume if it was on before */
     document.body.classList.remove('game-open');
     if(gameOpenBtn) gameOpenBtn.focus();
   }
@@ -1476,6 +1497,8 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   var musicNote = document.getElementById('musicNote');
   var musicLabel = document.getElementById('musicLabel');
   var musicOn = false;          /* desired state (button + mood) */
+  var gameMusicHold = false;    /* site music paused while game open */
+  var siteMusicBeforeGame = null; /* musicOn snapshot from before game */
   var mood = 'neutral';         /* neutral | happy | unhappy */
   var audioCtx = null;
   var musicBus = null;          /* fade gain all notes play through */
@@ -1541,7 +1564,8 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   function song(){ return SONGS[curSong]; }
   function midiHz(m){ return 440 * Math.pow(2, (m - 69) / 12); }
   function isSounding(){
-    return !!(musicOn && audioCtx && audioCtx.state === 'running' && schedTimer);
+    return !!(musicOn && !gameMusicHold && audioCtx &&
+      audioCtx.state === 'running' && schedTimer);
   }
   function renderMusicBtn(){
     if(!musicBtn) return;
@@ -1555,6 +1579,12 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
       musicBtn.setAttribute('aria-label',
         '背景音樂播放中：' + song().name + '，點一下關閉');
       musicBtn.title = '♪ ' + song().name + '（點一下關閉音樂）';
+    }else if(musicOn && gameMusicHold){
+      musicNote.textContent = '♪';
+      musicLabel.textContent = '音樂暫停';
+      musicBtn.setAttribute('aria-label',
+        '背景音樂因遊戲開啟暫停中，回到網站會繼續播放');
+      musicBtn.title = '遊戲中，背景音樂暫停';
     }else if(musicOn){
       musicNote.textContent = '♪';
       musicLabel.textContent = '點我播放';
@@ -1642,7 +1672,7 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
     }
   }
   function startMusic(){
-    if(!audioCtx || !musicOn) { renderMusicBtn(); return; }
+    if(!audioCtx || !musicOn || gameMusicHold) { renderMusicBtn(); return; }
     var now = audioCtx.currentTime;
     musicBus.gain.cancelScheduledValues(now);
     musicBus.gain.setTargetAtTime(0.85, now, 0.25);
@@ -1701,22 +1731,53 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   function burstNotes(n){
     burstFx(n, ['♪','♫','♡','♪'], ['#e7548c','#d9a441','#f28bb4','#c93a73']);
   }
-  /* unhappy + user turns the music off = angry pet reopens it */
-  function angryReopen(){
-    setMusic(false);
-    if(!doAction('shake', { line: PETS[cur].moodAngry, fx: 'none' }))
-      say(PETS[cur].moodAngry, 2400);
-    burstFx(5, ['💢','✦','💢'], ['#c93a73','#e7548c','#d9a441']);
+  var angryPending = false;
+  function armAngryTimer(){
     clearTimeout(angryTimer);
     angryTimer = setTimeout(function(){
-      if(mood === 'unhappy' && !musicOn){
+      angryPending = false;
+      if(mood === 'unhappy' && !musicOn && !gameMusicHold){
         setMusic(true);
         say(PETS[cur].moodReopen, 2400);
         burstNotes(6);
       }
     }, 1000);
   }
+  /* unhappy + user turns the music off = angry pet reopens it */
+  function angryReopen(){
+    setMusic(false);
+    if(!doAction('shake', { line: PETS[cur].moodAngry, fx: 'none' }))
+      say(PETS[cur].moodAngry, 2400);
+    burstFx(5, ['💢','✦','💢'], ['#c93a73','#e7548c','#d9a441']);
+    angryPending = true;
+    armAngryTimer();
+  }
+  /* opening the game pauses the site music (the game has its own);
+     closing it restores exactly the on/off state from before, so
+     the two never play over each other. The pet's mood is paused
+     too (see moodEvent), so nothing changes the state mid-game. */
+  function holdSiteMusicForGame(){
+    if(gameMusicHold) return;
+    siteMusicBeforeGame = musicOn;
+    gameMusicHold = true;
+    clearTimeout(angryTimer); /* re-armed on return if still pending */
+    if(schedTimer){ clearInterval(schedTimer); schedTimer = null; }
+    if(audioCtx && musicBus)
+      musicBus.gain.setTargetAtTime(0, audioCtx.currentTime, 0.12);
+    renderMusicBtn();
+  }
+  function releaseSiteMusicAfterGame(){
+    if(!gameMusicHold) return;
+    gameMusicHold = false;
+    if(siteMusicBeforeGame !== null) musicOn = siteMusicBeforeGame;
+    siteMusicBeforeGame = null;
+    /* 回到網站 is itself a user gesture, so music that was on
+       (even if it had never sounded yet) can resume right here */
+    if(musicOn) unlockAudio(); else renderMusicBtn();
+    if(angryPending && mood === 'unhappy' && !musicOn) armAngryTimer();
+  }
   if(musicBtn) musicBtn.addEventListener('click', function(){
+    if(gameMusicHold) return;
     var wasPending = musicOn && !isSounding();
     unlockAudio();
     if(wasPending){ startMusic(); return; }  /* 點我播放: play, don't toggle off */
@@ -1724,15 +1785,16 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
       if(mood === 'unhappy') angryReopen();
       else setMusic(false);
     }else{
-      clearTimeout(angryTimer);
+      clearTimeout(angryTimer); angryPending = false;
       setMusic(true);
       say('♪ ' + song().name, 2400);
       burstNotes(4);
     }
   });
   if(nextSongBtn) nextSongBtn.addEventListener('click', function(){
+    if(gameMusicHold) return;
     unlockAudio();
-    clearTimeout(angryTimer);
+    clearTimeout(angryTimer); angryPending = false;
     switchSong(curSong + 1);
     if(!musicOn) setMusic(true);   /* asking for the next song = play it */
     else startMusic();
@@ -1748,8 +1810,8 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   function moodEvent(){
     /* don't interrupt sleep / dragging / falling / another action,
        and don't announce from off-screen mid-crossing — retry soon */
-    if(document.hidden || mode === 'sleep' || mode === 'drag' ||
-       mode === 'air' || acting ||
+    if(document.hidden || gameIsOpen || mode === 'sleep' ||
+       mode === 'drag' || mode === 'air' || acting ||
        x < 6 || x > window.innerWidth - petW - 6){
       moodTimer = setTimeout(moodEvent, 5000);
       return;
@@ -1771,7 +1833,7 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
       if(!doAction('nod', { line: line })) say(line, 3000);
       burstNotes(7);
     }else{
-      clearTimeout(angryTimer);
+      clearTimeout(angryTimer); angryPending = false;
       setMusic(false);
       var grumpy = pick(PETS[cur].moodUnhappy);
       if(!doAction('shake', { line: grumpy, fx: 'none' })) say(grumpy, 3000);

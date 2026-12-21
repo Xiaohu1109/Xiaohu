@@ -111,7 +111,8 @@ body.game-open{overflow:hidden}
 .nav-links a.active{color:#fff;background:var(--pink)}
 /* background-music switch: lives in the sticky nav so it is always
    reachable and never sits on top of the walking pet or the page */
-.music-btn{flex:none;margin-left:10px;min-height:40px;padding:8px 16px;
+.music-wrap{flex:none;margin-left:10px;display:flex;align-items:center;gap:7px}
+.music-btn{flex:none;min-height:40px;padding:8px 16px;
   display:inline-flex;align-items:center;gap:6px;cursor:pointer;
   font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weight:900;
   font-size:14px;line-height:1;color:var(--ink);background:var(--paper);
@@ -125,6 +126,15 @@ body.game-open{overflow:hidden}
 .music-btn.on{background:var(--pink);color:#fff;box-shadow:3px 3px 0 var(--ink)}
 .music-btn.on .note{color:#fff;animation:noteBounce .9s ease-in-out infinite}
 .music-btn.pending{background:var(--gold-soft)}
+.next-btn{flex:none;min-height:40px;padding:8px 14px;cursor:pointer;
+  font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weight:900;
+  font-size:13.5px;line-height:1;color:var(--ink);background:var(--paper);
+  border:2.5px solid var(--ink);border-radius:999px;
+  box-shadow:3px 3px 0 var(--gold-soft);touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;transition:transform .14s,background .2s}
+.next-btn:hover{transform:rotate(1.2deg);background:var(--pink-pale)}
+.next-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--gold-soft)}
+.next-btn:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 @keyframes noteBounce{
   0%,100%{transform:translateY(0) rotate(-6deg)}
   50%{transform:translateY(-3px) rotate(8deg)}}
@@ -578,7 +588,9 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   .game-bar .t small{display:none}
   .char-intro .mini-pet{width:68px}
   .duo-item .mini-pet{width:64px}
-  .music-btn{margin-left:auto;min-height:38px;padding:6px 13px;font-size:13.5px}
+  .music-wrap{margin-left:auto}
+  .music-btn{min-height:38px;padding:6px 12px;font-size:13.5px}
+  .next-btn{min-height:38px;padding:6px 11px;font-size:13px}
   .pet-bubble{bottom:calc(100% + 56px)}
   .pet-tools button{width:34px;height:34px;font-size:15px}
   .pet-tools button img{width:21px;height:21px}
@@ -625,10 +637,14 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
     <a href="#game">小遊戲</a>
     <a href="#contact">聯絡我</a>
   </div>
-  <button class="music-btn" id="musicBtn" type="button" aria-pressed="false"
-    aria-label="背景音樂開關，目前關閉" title="背景音樂開關">
-    <span class="note" id="musicNote" aria-hidden="true">♪</span><span id="musicLabel">音樂關</span>
-  </button>
+  <div class="music-wrap">
+    <button class="music-btn" id="musicBtn" type="button" aria-pressed="false"
+      aria-label="背景音樂開關，目前關閉" title="背景音樂開關">
+      <span class="note" id="musicNote" aria-hidden="true">♪</span><span id="musicLabel">音樂關</span>
+    </button>
+    <button class="next-btn" id="nextSongBtn" type="button"
+      aria-label="換下一首歌" title="換下一首歌">下一首 »</button>
+  </div>
 </nav>
 
 <header class="hero" id="top">
@@ -1441,7 +1457,8 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   }
 
   /* ================= background music + pet mood =================
-     A gentle music-box loop synthesized with WebAudio — no audio
+     A playlist of four gentle music-box songs synthesized with
+     WebAudio — no audio
      file, no copyrighted tune. Browsers only let sound start after
      a user gesture, so the AudioContext is created/resumed on the
      first tap of the music button or the pet; until then the button
@@ -1455,6 +1472,7 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
      its music off, it gets angry, shakes its head and turns the
      music back on itself. */
   var musicBtn = document.getElementById('musicBtn');
+  var nextSongBtn = document.getElementById('nextSongBtn');
   var musicNote = document.getElementById('musicNote');
   var musicLabel = document.getElementById('musicLabel');
   var musicOn = false;          /* desired state (button + mood) */
@@ -1466,21 +1484,61 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
   var nextNoteAt = 0;
   var moodTimer = null;
   var angryTimer = null;
-  var STEP = 0.42;              /* seconds per eighth note, dreamy */
-  /* original lullaby-ish melody in C major, MIDI notes, 0 = rest.
-     Four bars: C – Am – F – G→C, then it loops. */
-  var MELODY = [
-    76,79,84,83,81,79,76,74,
-    76,0,72,0,74,76,0,0,
-    77,81,84,81,79,76,74,76,
-    74,0,71,74,72,0,0,0
+  var STEP = 0.42;              /* echo time; each song sets its own tempo */
+  /* Four original music-box songs, MIDI notes, 0 = rest. Each is
+     four bars (8 eighth-note steps per bar) with a soft bass +
+     arpeggio per bar; a song plays twice through, then the next
+     one follows, looping the whole playlist. */
+  var SONGS = [
+    { name:'星光搖籃曲', step:0.42,          /* C major, dreamy */
+      melody:[
+        76,79,84,83,81,79,76,74,
+        76,0,72,0,74,76,0,0,
+        77,81,84,81,79,76,74,76,
+        74,0,71,74,72,0,0,0],
+      chords:[
+        { bass:48, arp:[60,64,67,64] },
+        { bass:45, arp:[57,60,64,60] },
+        { bass:53, arp:[57,60,65,60] },
+        { bass:55, arp:[59,62,67,62] }] },
+    { name:'櫻花小步舞', step:0.34,          /* G major, bouncy */
+      melody:[
+        79,83,86,83,81,79,76,74,
+        76,79,83,79,76,74,71,0,
+        72,76,79,84,79,76,74,72,
+        74,78,81,78,79,0,0,0],
+      chords:[
+        { bass:43, arp:[59,62,67,62] },
+        { bass:40, arp:[64,67,71,67] },
+        { bass:48, arp:[60,64,67,64] },
+        { bass:50, arp:[62,66,69,66] }] },
+    { name:'雨後彩虹', step:0.38,            /* F major, bright */
+      melody:[
+        77,81,84,81,79,77,74,72,
+        74,77,81,77,74,72,69,0,
+        70,74,77,82,77,74,72,70,
+        72,76,79,76,77,0,0,0],
+      chords:[
+        { bass:41, arp:[57,60,65,60] },
+        { bass:50, arp:[57,62,65,62] },
+        { bass:46, arp:[58,62,65,62] },
+        { bass:48, arp:[60,64,67,64] }] },
+    { name:'月亮晚安曲', step:0.5,           /* A minor, sleepy */
+      melody:[
+        76,0,72,0,69,0,72,0,
+        77,0,72,0,69,0,65,0,
+        76,0,79,0,76,72,74,0,
+        71,0,68,71,69,0,0,0],
+      chords:[
+        { bass:45, arp:[57,60,64,60] },
+        { bass:41, arp:[57,60,65,60] },
+        { bass:48, arp:[60,64,67,64] },
+        { bass:40, arp:[56,59,64,59] }] }
   ];
-  var CHORDS = [                /* per bar: soft bass + arpeggio */
-    { bass:48, arp:[60,64,67,64] },
-    { bass:45, arp:[57,60,64,60] },
-    { bass:53, arp:[57,60,65,60] },
-    { bass:55, arp:[59,62,67,62] }
-  ];
+  var curSong = 0;
+  var songLoops = 0;            /* times the current song has played through */
+  var LOOPS_PER_SONG = 2;       /* then the playlist moves on by itself */
+  function song(){ return SONGS[curSong]; }
   function midiHz(m){ return 440 * Math.pow(2, (m - 69) / 12); }
   function isSounding(){
     return !!(musicOn && audioCtx && audioCtx.state === 'running' && schedTimer);
@@ -1493,19 +1551,26 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
     musicBtn.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
     if(sounding){
       musicNote.textContent = '♫';
-      musicLabel.textContent = '音樂開';
-      musicBtn.setAttribute('aria-label', '背景音樂開關，目前播放中，點一下關閉');
-      musicBtn.title = '關閉背景音樂';
+      musicLabel.textContent = song().name;
+      musicBtn.setAttribute('aria-label',
+        '背景音樂播放中：' + song().name + '，點一下關閉');
+      musicBtn.title = '♪ ' + song().name + '（點一下關閉音樂）';
     }else if(musicOn){
       musicNote.textContent = '♪';
       musicLabel.textContent = '點我播放';
-      musicBtn.setAttribute('aria-label', '背景音樂已開啟，點一下開始播放');
-      musicBtn.title = '點一下開始播放背景音樂';
+      musicBtn.setAttribute('aria-label',
+        '背景音樂已開啟，點一下播放' + song().name);
+      musicBtn.title = '點一下播放 ♪ ' + song().name;
     }else{
       musicNote.textContent = '♪';
       musicLabel.textContent = '音樂關';
       musicBtn.setAttribute('aria-label', '背景音樂開關，目前關閉，點一下開啟');
       musicBtn.title = '開啟背景音樂';
+    }
+    if(nextSongBtn){
+      nextSongBtn.setAttribute('aria-label',
+        '換下一首歌，目前是' + song().name);
+      nextSongBtn.title = '下一首（目前：♪ ' + song().name + '）';
     }
   }
   function playNote(midi, at, peak, decay){
@@ -1527,14 +1592,30 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
     }
   }
   function scheduleStep(step, at){
-    var bar = Math.floor(step / 8) % 4;
+    var s = song();
+    var bar = Math.floor(step / 8) % s.chords.length;
     var inBar = step % 8;
-    var mel = MELODY[step % MELODY.length];
+    var mel = s.melody[step % s.melody.length];
     if(mel) playNote(mel, at, 0.13, 1.7);
     if(inBar % 2 === 0)
-      playNote(CHORDS[bar].arp[inBar / 2], at, 0.042, 1.1);
+      playNote(s.chords[bar].arp[inBar / 2], at, 0.042, 1.1);
     if(inBar === 0)
-      playNote(CHORDS[bar].bass, at, 0.05, 2.4);
+      playNote(s.chords[bar].bass, at, 0.05, 2.4);
+  }
+  /* jump to a song from its first note; a quick fade hides the
+     handful of already-scheduled notes from the previous song */
+  function switchSong(idx){
+    curSong = ((idx % SONGS.length) + SONGS.length) % SONGS.length;
+    stepIdx = 0;
+    songLoops = 0;
+    if(audioCtx && musicBus && schedTimer){
+      var now = audioCtx.currentTime;
+      musicBus.gain.cancelScheduledValues(now);
+      musicBus.gain.setTargetAtTime(0, now, 0.06);
+      musicBus.gain.setTargetAtTime(0.85, now + 0.22, 0.25);
+      nextNoteAt = now + 0.3;
+    }
+    renderMusicBtn();
   }
   function schedulerTick(){
     if(!audioCtx) return;
@@ -1544,8 +1625,20 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
       nextNoteAt = audioCtx.currentTime + 0.06;
     while(nextNoteAt < audioCtx.currentTime + 0.28){
       scheduleStep(stepIdx, nextNoteAt);
-      stepIdx = (stepIdx + 1) % MELODY.length;
-      nextNoteAt += STEP;
+      nextNoteAt += song().step;
+      stepIdx++;
+      if(stepIdx >= song().melody.length){
+        stepIdx = 0;
+        songLoops++;
+        if(songLoops >= LOOPS_PER_SONG){
+          /* song finished: the next one in the playlist takes over
+             (the button label quietly follows; no bubble, so the
+             pet's own lines are never interrupted) */
+          curSong = (curSong + 1) % SONGS.length;
+          songLoops = 0;
+          renderMusicBtn();
+        }
+      }
     }
   }
   function startMusic(){
@@ -1633,8 +1726,18 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
     }else{
       clearTimeout(angryTimer);
       setMusic(true);
+      say('♪ ' + song().name, 2400);
       burstNotes(4);
     }
+  });
+  if(nextSongBtn) nextSongBtn.addEventListener('click', function(){
+    unlockAudio();
+    clearTimeout(angryTimer);
+    switchSong(curSong + 1);
+    if(!musicOn) setMusic(true);   /* asking for the next song = play it */
+    else startMusic();
+    say('♪ ' + song().name, 2400);
+    burstNotes(5);
   });
   function scheduleMood(first){
     clearTimeout(moodTimer);
@@ -1658,8 +1761,12 @@ footer .thanks{font-family:"Zen Maru Gothic","Noto Sans TC",sans-serif;font-weig
     if(next === mood){ scheduleMood(false); return; } /* stay: leave user's choice alone */
     mood = next;
     if(mood === 'happy'){
+      /* happy pet picks a song at random (not the one already on) */
+      var pickSong = Math.floor(Math.random() * (SONGS.length - 1));
+      if(pickSong >= curSong) pickSong++;
+      switchSong(pickSong);
       setMusic(true);
-      var line = pick(PETS[cur].moodHappy);
+      var line = pick(PETS[cur].moodHappy) + ' ♪ ' + song().name;
       if(!isSounding()) line += '（點我或音樂鈕聽聽看 ♪）';
       if(!doAction('nod', { line: line })) say(line, 3000);
       burstNotes(7);
